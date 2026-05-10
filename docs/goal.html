@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>arch-agent — 项目需求</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", sans-serif;
+            line-height: 1.8;
+            color: #333;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            background: #f5f5f5;
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            padding: 50px 60px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        h1 {
+            font-size: 32px;
+            color: #1a1a1a;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 15px;
+            margin-bottom: 35px;
+            font-weight: 700;
+        }
+        h2 {
+            font-size: 24px;
+            color: #2a2a2a;
+            margin-top: 45px;
+            margin-bottom: 20px;
+            border-left: 4px solid #333;
+            padding-left: 15px;
+            font-weight: 600;
+        }
+        h3 {
+            font-size: 19px;
+            color: #444;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+        p {
+            margin-bottom: 15px;
+            line-height: 1.9;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 25px 0;
+            font-size: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        th {
+            background: #333;
+            color: white;
+            padding: 16px 14px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        td {
+            border: 1px solid #e0e0e0;
+            padding: 14px;
+            text-align: left;
+            vertical-align: top;
+            background: #fafafa;
+        }
+        tr:nth-child(even) td {
+            background: #f5f5f5;
+        }
+        tr:hover td {
+            background: #eeeeee;
+        }
+        strong {
+            color: #1a1a1a;
+            font-weight: 600;
+        }
+        code {
+            background-color: #f0f0f0;
+            color: #333;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Monaco", "Menlo", "Ubuntu Mono", monospace;
+            font-size: 13px;
+        }
+        ul {
+            padding-left: 25px;
+            margin-bottom: 15px;
+        }
+        li {
+            margin: 10px 0;
+            line-height: 1.8;
+        }
+        .section-box {
+            background: #f9f9f9;
+            border-radius: 8px;
+            padding: 25px;
+            margin: 20px 0;
+        }
+        .diagram-box {
+            background: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 25px;
+            margin: 25px 0;
+            font-family: "Monaco", "Menlo", monospace;
+            font-size: 13px;
+            line-height: 1.4;
+            overflow-x: auto;
+            white-space: pre;
+        }
+        @media (max-width: 768px) {
+            .container {
+                padding: 30px 25px;
+            }
+            h1 { font-size: 26px; }
+            h2 { font-size: 20px; }
+            table { font-size: 12px; }
+            th, td { padding: 10px 8px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>arch-agent — AI 架构设计助手</h1>
+
+        <h2>项目概述</h2>
+        <p>arch-agent 是一个 AI 驱动的架构设计助手。用户输入产品 PRD（产品需求文档），arch-agent 通过多轮对话引导用户完善需求，最终输出结构化的软件架构设计方案。</p>
+
+        <h2>核心能力</h2>
+
+        <div class="section-box">
+            <h3>1. PRD 理解与完善</h3>
+            <p>arch-agent 内置一份<strong>"PRD 质量评估框架"</strong>，用于分析用户输入的 PRD 是否足够支撑架构设计。一份可用于架构设计的 PRD 应至少覆盖以下维度：</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>维度</th>
+                        <th>说明</th>
+                        <th>对架构设计的影响</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>产品定位与目标</strong></td>
+                        <td>产品是什么、解决谁的什么问题、与现有系统的关系</td>
+                        <td>决定系统边界、是否新建还是改造现有系统</td>
+                    </tr>
+                    <tr>
+                        <td><strong>用户画像与场景</strong></td>
+                        <td>目标用户是谁、核心使用场景有哪些</td>
+                        <td>决定交互复杂度、多租户需求、权限模型</td>
+                    </tr>
+                    <tr>
+                        <td><strong>功能需求</strong></td>
+                        <td>核心功能列表、功能之间的依赖关系、优先级划分</td>
+                        <td>决定模块划分、服务拆分策略、MVP 范围</td>
+                    </tr>
+                    <tr>
+                        <td><strong>非功能性需求</strong></td>
+                        <td>性能指标（响应时间、吞吐量、并发量）、可用性目标（SLA）、安全要求、可扩展性预期</td>
+                        <td>直接影响技术选型、架构模式（同步/异步、缓存策略、分库分表等）</td>
+                    </tr>
+                    <tr>
+                        <td><strong>数据需求</strong></td>
+                        <td>核心数据实体、数据量级、数据生命周期、数据敏感度</td>
+                        <td>决定存储选型（关系型/文档型/时序等）、数据治理方案、备份归档策略</td>
+                    </tr>
+                    <tr>
+                        <td><strong>集成与依赖</strong></td>
+                        <td>需要对接的外部系统、内部已有服务、第三方 API</td>
+                        <td>决定接口协议、集成模式（同步/异步/事件驱动）、错误处理与降级策略</td>
+                    </tr>
+                    <tr>
+                        <td><strong>技术约束</strong></td>
+                        <td>团队技术栈偏好、已有基础设施、部署环境要求、合规限制</td>
+                        <td>限制技术选型范围，确保方案可落地</td>
+                    </tr>
+                    <tr>
+                        <td><strong>运营与运维需求</strong></td>
+                        <td>监控告警需求、日志审计要求、灰度发布策略</td>
+                        <td>决定可观测性方案、CI/CD 集成、运维工具链</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <ul>
+                <li>接收用户输入的 PRD（文本粘贴或文件上传）</li>
+                <li>基于上述框架自动评估 PRD 完整性，输出<strong>缺失维度清单</strong>和<strong>补充建议</strong></li>
+                <li>通过多轮对话引导用户补充缺失信息，每次聚焦 1-2 个最关键的缺失维度，避免一次性抛出过多问题</li>
+                <li>当所有关键维度都已覆盖时，输出 PRD 完整度评分，告知用户可进入架构设计阶段</li>
+            </ul>
+        </div>
+
+        <div class="section-box">
+            <h3>2. 架构设计生成</h3>
+            <p>基于完善后的 PRD，生成结构化的架构设计方案，输出内容至少包括：</p>
+            <ul>
+                <li><strong>系统概述</strong>：系统定位、核心价值、设计原则</li>
+                <li><strong>整体架构图</strong>：系统分层、模块划分、核心组件及其关系（用文字描述或生成架构图）</li>
+                <li><strong>技术选型</strong>：推荐的技术栈及选型理由</li>
+                <li><strong>数据模型设计</strong>：核心实体、关系、存储方案</li>
+                <li><strong>API 设计</strong>：核心接口定义</li>
+                <li><strong>部署架构</strong>：部署拓扑、容灾、扩缩容策略</li>
+                <li><strong>风险与权衡</strong>：识别关键设计决策点及其权衡分析</li>
+            </ul>
+            <p>支持对生成的架构方案进行追问和迭代优化，支持针对特定模块深入展开设计。</p>
+        </div>
+
+        <div class="section-box">
+            <h3>3. 业务领域知识配置</h3>
+            <p>支持用户配置特定业务领域的知识，使架构设计更贴合实际场景。</p>
+            <p>领域知识包括：</p>
+            <ul>
+                <li>行业最佳实践与参考架构</li>
+                <li>公司/团队内部的技术规范与约定</li>
+                <li>常用的技术组件与中间件清单</li>
+                <li>领域特定的合规与安全要求</li>
+            </ul>
+            <p>领域知识以配置文件或知识库的形式管理，用户可灵活增删改。</p>
+        </div>
+
+        <h2>运行模式</h2>
+
+        <div class="section-box">
+            <h3>CLI 模式（交互式对话）</h3>
+            <ul>
+                <li>终端中的多轮对话体验</li>
+                <li>典型流程：启动 → 粘贴/上传 PRD → 补充信息对话 → 查看架构方案 → 迭代优化</li>
+                <li>支持将最终架构方案导出为 Markdown / PDF 文件</li>
+                <li>支持从文件读取 PRD（<code>--file</code> 参数）作为对话起点</li>
+            </ul>
+        </div>
+
+        <div class="section-box">
+            <h3>Web 模式（完整项目管理）</h3>
+            <p>提供基于浏览器的完整交互界面，在 CLI 模式能力基础上，额外支持：</p>
+            <ul>
+                <li><strong>项目空间</strong>：每个 PRD 对应一个项目，独立管理</li>
+                <li><strong>历史记录</strong>：保存完整的对话历史，可回溯查看</li>
+                <li><strong>架构版本管理</strong>：每次迭代生成一个版本，支持版本间 diff 对比</li>
+                <li><strong>导出与分享</strong>：支持导出为 Markdown / PDF，支持生成分享链接</li>
+                <li><strong>领域知识管理</strong>：通过 Web 界面管理领域知识库</li>
+                <li><strong>模板管理</strong>：预设和自定义架构设计模板</li>
+            </ul>
+        </div>
+
+        <h2>LLM</h2>
+        <ul>
+            <li>使用 Anthropic Claude API 作为核心 LLM</li>
+            <li>架构设计的 prompt 工程是项目的核心竞争力，需要精心设计 system prompt 和 few-shot 示例</li>
+        </ul>
+
+        <h2>非功能性要求</h2>
+        <ul>
+            <li>架构方案的输出质量要达到高级架构师水平</li>
+            <li>对话体验自然流畅，引导补充信息时不生硬</li>
+            <li>领域知识的注入方式对用户透明，不需要用户手动编排 prompt</li>
+            <li>Web 模式需要考虑多用户并发访问</li>
+        </ul>
+    </div>
+</body>
+</html>

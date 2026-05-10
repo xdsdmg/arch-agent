@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>arch-agent — 技术设计文档</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", sans-serif;
+            line-height: 1.7;
+            color: #333;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            background: #f5f5f5;
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            padding: 50px 60px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        h1 {
+            font-size: 36px;
+            color: #1a1a1a;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 15px;
+            margin-bottom: 35px;
+            font-weight: 700;
+        }
+        h2 {
+            font-size: 26px;
+            color: #2a2a2a;
+            margin-top: 50px;
+            margin-bottom: 20px;
+            border-left: 4px solid #333;
+            padding-left: 15px;
+            font-weight: 600;
+        }
+        h3 {
+            font-size: 20px;
+            color: #444;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+        h4 {
+            font-size: 17px;
+            color: #555;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        p {
+            margin-bottom: 12px;
+            line-height: 1.8;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 25px 0;
+            font-size: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        th {
+            background: #333;
+            color: white;
+            padding: 14px 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        td {
+            border: 1px solid #e0e0e0;
+            padding: 12px;
+            text-align: left;
+            vertical-align: top;
+            background: #fafafa;
+        }
+        tr:nth-child(even) td {
+            background: #f5f5f5;
+        }
+        tr:hover td {
+            background: #eeeeee;
+        }
+        strong {
+            color: #1a1a1a;
+            font-weight: 600;
+        }
+        pre {
+            background: #282c34;
+            color: #abb2bf;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 13px;
+            line-height: 1.6;
+            margin: 20px 0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        code {
+            font-family: "Monaco", "Menlo", "Ubuntu Mono", "Consolas", monospace;
+        }
+        p code, li code, td code {
+            background-color: #f0f0f0;
+            color: #333;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+        }
+        ul, ol {
+            padding-left: 25px;
+            margin-bottom: 15px;
+        }
+        li {
+            margin: 8px 0;
+            line-height: 1.7;
+        }
+        .diagram-box {
+            background: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 25px;
+            margin: 25px 0;
+            font-family: "Monaco", "Menlo", monospace;
+            font-size: 13px;
+            line-height: 1.4;
+            overflow-x: auto;
+            white-space: pre;
+        }
+        .section-box {
+            background: #fdfdfd;
+            border-left: 3px solid #333;
+            padding: 20px 25px;
+            margin: 20px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            margin: 12px 0;
+        }
+        .checkbox-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            margin-right: 10px;
+            cursor: pointer;
+        }
+        .phase-title {
+            color: #1a1a1a;
+            font-weight: 600;
+            margin-top: 30px;
+        }
+        .mermaid {
+            background: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 25px 0;
+        }
+        @media (max-width: 768px) {
+            .container {
+                padding: 30px 25px;
+            }
+            h1 { font-size: 28px; }
+            h2 { font-size: 22px; }
+            h3 { font-size: 18px; }
+            table { font-size: 12px; }
+            th, td { padding: 10px 8px; }
+            pre { font-size: 12px; padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>arch-agent 技术设计文档</h1>
+
+        <h2>1. 技术栈</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>层级</th>
+                    <th>技术选型</th>
+                    <th>选型理由</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>语言</td>
+                    <td>Python 3.12+</td>
+                    <td>LLM/AI 生态最丰富，Anthropic SDK 原生支持，适合快速迭代</td>
+                </tr>
+                <tr>
+                    <td>Web 框架</td>
+                    <td>FastAPI</td>
+                    <td>原生 async、自动 OpenAPI 文档、类型安全，适合 AI 应用的高并发长连接场景</td>
+                </tr>
+                <tr>
+                    <td>LLM</td>
+                    <td>Anthropic Claude (API)</td>
+                    <td>按需求指定，Claude 在长文本理解和结构化输出方面表现优异</td>
+                </tr>
+                <tr>
+                    <td>前端</td>
+                    <td>React + TypeScript</td>
+                    <td>生态成熟，适合构建复杂交互界面</td>
+                </tr>
+                <tr>
+                    <td>数据库</td>
+                    <td>SQLite (CLI) / PostgreSQL (Web)</td>
+                    <td>CLI 单机场景零依赖，Web 多用户场景用 PG 保证并发和数据安全</td>
+                </tr>
+                <tr>
+                    <td>ORM</td>
+                    <td>SQLAlchemy 2.0 + Alembic</td>
+                    <td>支持多数据库后端，async 支持好，迁移管理成熟</td>
+                </tr>
+                <tr>
+                    <td>任务队列</td>
+                    <td>内置 asyncio（CLI）/ Celery + Redis（Web）</td>
+                    <td>CLI 场景无需外部依赖；Web 场景 LLM 长耗时调用需要异步任务</td>
+                </tr>
+                <tr>
+                    <td>向量存储（可选）</td>
+                    <td>ChromaDB</td>
+                    <td>用于领域知识的语义检索，轻量级无需外部服务</td>
+                </tr>
+                <tr>
+                    <td>CLI 框架</td>
+                    <td>Click / Prompt Toolkit</td>
+                    <td>Click 处理命令参数，Prompt Toolkit 提供交互式对话体验</td>
+                </tr>
+                <tr>
+                    <td>包管理</td>
+                    <td>uv</td>
+                    <td>快速、可靠，替代 pip + venv</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2>2. 系统架构</h2>
+        <div class="mermaid">
+graph TB
+    subgraph CLI["CLI 模式"]
+        C1[Click + Prompt Toolkit]
+        C1 --> CS[Core Service]
+    end
+
+    subgraph Web["Web 模式"]
+        F[Frontend<br/>React + TypeScript] -->|HTTP / WebSocket| B[Backend<br/>FastAPI]
+        B --> API[REST API]
+        B --> WS[WebSocket]
+        B --> TQ[Task Queue]
+        API --> CS
+        WS --> CS
+        TQ --> CS
+    end
+
+    subgraph Core["Core Service Layer"]
+        CE[Conversation<br/>Engine]
+        AD[Architecture<br/>Designer]
+        KM[Knowledge<br/>Manager]
+        LA[LLM Adapter<br/>Anthropic SDK]
+        CE --> LA
+        AD --> LA
+        KM --> LA
+    end
+
+    subgraph Data["Data Layer"]
+        DB[(Database<br/>PG/SQLite)]
+        FS[(File Storage<br/>Markdown/PDF)]
+        VS[(Vector Store<br/>ChromaDB)]
+    end
+
+    CS --> Core
+    LA --> Data
+    CE --> DB
+    AD --> FS
+    KM --> VS
+
+    style CLI fill:#e8e8e8,stroke:#333,stroke-width:2px
+    style Web fill:#e8e8e8,stroke:#333,stroke-width:2px
+    style Core fill:#d0d0d0,stroke:#333,stroke-width:2px
+    style Data fill:#e8e8e8,stroke:#333,stroke-width:2px
+    style CS fill:#90EE90,stroke:#333,stroke-width:2px
+    style LA fill:#FFB6C1,stroke:#333,stroke-width:2px
+        </div>
+
+        <h2>3. 核心模块设计</h2>
+
+        <div class="section-box">
+            <h3>3.1 Conversation Engine（对话引擎）</h3>
+            <p>对话引擎是整个系统的调度中枢，管理对话状态机和流程编排。</p>
+
+            <h4>职责：</h4>
+            <ul>
+                <li>管理多轮对话的上下文和状态</li>
+                <li>驱动 PRD 完善 → 架构设计的流程流转</li>
+                <li>将领域知识注入 LLM 上下文</li>
+                <li>控制对话节奏（每次聚焦关键问题）</li>
+            </ul>
+
+            <h4>对话状态机：</h4>
+            <div class="mermaid">
+stateDiagram-v2
+    [*] --> IDLE
+    IDLE --> PRD_RECEIVED: 用户提交 PRD
+    PRD_RECEIVED --> ANALYZING: 开始分析
+    ANALYZING --> PRD_REFINING: PRD 不完整
+    ANALYZING --> DESIGNING: PRD 完整
+    PRD_REFINING --> ANALYZING: 用户补充信息
+    DESIGNING --> REFINING: 用户追问
+    REFINING --> DESIGNING: 继续迭代
+    DESIGNING --> COMPLETED: 完成设计
+    REFINING --> COMPLETED: 完成设计
+    COMPLETED --> [*]
+
+    note right of PRD_REFINING
+        多轮对话
+        补充 PRD 信息
+    end note
+
+    note right of DESIGNING
+        分步生成架构
+        支持迭代优化
+    end note
+            </div>
+
+            <h4>核心类：</h4>
+            <pre><code>class ConversationEngine:
+    """对话引擎，管理对话流程和状态"""
+
+    async def process_message(self, session_id: str, user_input: str) -> EngineResponse:
+        """处理用户消息，返回引擎响应"""
+        ...
+
+    async def evaluate_prd(self, session: Session) -> PRDEvaluation:
+        """基于 PRD 质量评估框架分析 PRD 完整性"""
+        ...
+
+    def _build_context(self, session: Session) -> list[Message]:
+        """构建 LLM 上下文（对话历史 + 领域知识 + 评估结果）"""
+        ...</code></pre>
+
+            <h4>PRDEvaluation 数据结构：</h4>
+            <pre><code>@dataclass
+class PRDEvaluation:
+    completeness_score: float          # 0-1 完整度评分
+    missing_dimensions: list[MissingDimension]  # 缺失维度
+    sufficient_dimensions: list[str]   # 已覆盖的维度
+    next_questions: list[str]          # 建议的补充问题（1-2个）
+
+@dataclass
+class MissingDimension:
+    dimension: str                     # 维度名称
+    description: str                   # 为什么需要这个信息
+    impact: str                        # 缺失对架构设计的影响
+    suggested_questions: list[str]     # 引导性问题</code></pre>
+        </div>
+
+        <div class="section-box">
+            <h3>3.2 Architecture Designer（架构设计器）</h3>
+            <p>将完善后的 PRD 转化为结构化架构方案。</p>
+
+            <h4>职责：</h4>
+            <ul>
+                <li>编排架构设计的生成流程（分步生成各模块，而非一次性输出）</li>
+                <li>管理架构方案的版本迭代</li>
+                <li>处理用户对架构方案的追问和细化请求</li>
+            </ul>
+
+            <h4>架构方案数据结构：</h4>
+            <pre><code>@dataclass
+class ArchitectureDesign:
+    id: str
+    project_id: str
+    version: int
+    prd_summary: str                   # 关联的 PRD 摘要
+    overview: SystemOverview           # 系统概述
+    architecture: ArchitectureDiagram  # 整体架构
+    tech_stack: TechStack              # 技术选型
+    data_model: DataModel              # 数据模型
+    api_design: APIDesign              # API 设计
+    deployment: DeploymentPlan         # 部署架构
+    risks: list[RiskAndTradeoff]       # 风险与权衡
+    raw_markdown: str                  # 完整的 Markdown 输出
+    created_at: datetime</code></pre>
+
+            <h4>分步生成策略：</h4>
+            <p>架构设计不通过单次 LLM 调用生成，而是分步生成以控制质量：</p>
+            <ul>
+                <li>Step 1: 系统概述与设计原则</li>
+                <li>Step 2: 整体架构（分层、模块划分、组件关系）</li>
+                <li>Step 3: 技术选型（带理由）</li>
+                <li>Step 4: 数据模型设计</li>
+                <li>Step 5: API 设计</li>
+                <li>Step 6: 部署架构</li>
+                <li>Step 7: 风险与权衡分析</li>
+            </ul>
+            <p>每步的输出会作为后续步骤的上下文，确保整体方案的一致性。每步完成后允许用户提出修改意见，修改意见会注入后续步骤的生成。</p>
+        </div>
+
+        <div class="section-box">
+            <h3>3.3 Knowledge Manager（知识管理器）</h3>
+            <p>管理业务领域知识的存储、检索和注入。</p>
+
+            <h4>职责：</h4>
+            <ul>
+                <li>加载和维护领域知识库</li>
+                <li>根据当前对话上下文检索相关知识</li>
+                <li>将相关知识格式化注入 LLM prompt</li>
+            </ul>
+
+            <h4>领域知识结构：</h4>
+            <pre><code># 示例：领域知识配置文件
+metadata:
+  name: "电商系统"
+  version: "1.0"
+  description: "电商领域架构设计最佳实践"
+
+tech_stack:
+  preferred: ["Java/Spring Boot", "MySQL", "Redis", "Kafka", "Elasticsearch"]
+  constraints:
+    - "必须支持千万级商品SKU"
+    - "订单系统需要强一致性"
+
+patterns:
+  - name: "订单状态机"
+    description: "电商订单的典型状态流转"
+    content: |
+      待支付 → 已支付 → 待发货 → 已发货 → 已完成
+                ↓          ↓
+              已取消      退款中 → 已退款
+
+best_practices:
+  - topic: "高并发秒杀"
+    content: "使用 Redis 预扣库存 + MQ 异步下单 + 限流熔断"
+  - topic: "商品搜索"
+    content: "ES 分词搜索 + 热搜缓存 + 个性化排序"
+
+compliance:
+  - "支付数据需 PCI DSS 合规"
+  - "用户隐私数据需脱敏存储"</code></pre>
+
+            <h4>知识注入策略：</h4>
+            <p>不是将所有领域知识一次性塞入 prompt，而是根据对话阶段和当前话题<strong>按需检索</strong>：</p>
+            <ul>
+                <li>PRD 完善阶段：注入与缺失维度相关的行业实践，帮助生成更精准的补充问题</li>
+                <li>架构设计阶段：注入技术选型约束、推荐模式、合规要求</li>
+            </ul>
+        </div>
+
+        <div class="section-box">
+            <h3>3.4 LLM Adapter（LLM 适配层）</h3>
+            <p>封装与 Anthropic Claude API 的交互，管理 prompt 模板和调用策略。</p>
+
+            <h4>职责：</h4>
+            <ul>
+                <li>管理所有 prompt 模板（system prompt、few-shot 示例、输出格式指令）</li>
+                <li>统一处理 API 调用（重试、限流、token 管理）</li>
+                <li>提供流式输出支持</li>
+            </ul>
+
+            <h4>Prompt 架构：</h4>
+            <div class="diagram-box">
+System Prompt
+├── 角色定义（高级架构师）
+├── 能力说明（PRD 分析、架构设计）
+├── 输出格式约束（结构化 Markdown）
+└── 行为规范（先分析后建议、避免过度设计）
+
+Dynamic Context（每次请求动态拼接）
+├── 对话历史（最近 N 轮，带上文摘要压缩）
+├── 当前阶段指令（PRD 分析 / 架构生成 Step X）
+├── 领域知识（按需注入）
+├── PRD 内容（完整 + 已补充的信息）
+└── 已生成的架构部分（分步生成时作为上下文）
+
+Output Schema（结构化输出指令）
+└── 针对不同阶段的 JSON Schema 约束
+            </div>
+
+            <h4>Token 管理策略：</h4>
+            <ul>
+                <li>对话历史超过阈值时，对早期对话进行摘要压缩，保留关键信息</li>
+                <li>领域知识设置 token 预算上限，超出时按相关性截断</li>
+                <li>分步生成架构时，已完成的步骤以摘要形式保留在上下文中</li>
+            </ul>
+        </div>
+
+        <h2>4. 数据模型</h2>
+
+        <h3>4.1 核心实体</h3>
+        <div class="diagram-box">
+Project（项目）
+├── id: UUID
+├── name: str
+├── prd_content: text          # 原始 PRD
+├── prd_evaluation: JSON       # PRD 评估结果
+├── domain_knowledge_id: FK    # 关联的领域知识
+├── status: enum               # draft / designing / completed
+└── created_at / updated_at
+
+Conversation（对话）
+├── id: UUID
+├── project_id: FK
+├── stage: enum                # prd_refining / designing / completed
+└── created_at
+
+Message（消息）
+├── id: UUID
+├── conversation_id: FK
+├── role: enum                 # user / assistant / system
+├── content: text
+├── metadata: JSON             # 附加信息（如评估结果、引用的知识片段）
+└── created_at
+
+DesignVersion（架构版本）
+├── id: UUID
+├── project_id: FK
+├── version: int
+├── content: JSON              # 结构化架构方案
+├── diff_from_previous: JSON   # 与上一版本的 diff
+├── summary: text              # 版本变更摘要
+└── created_at
+
+DomainKnowledge（领域知识）
+├── id: UUID
+├── name: str
+├── content: JSON              # 知识库内容
+├── version: int
+└── created_at / updated_at
+
+DesignTemplate（设计模板）
+├── id: UUID
+├── name: str
+├── description: text
+├── template_content: JSON     # 模板结构定义
+├── is_builtin: bool
+└── created_at
+        </div>
+
+        <h2>5. API 设计（Web 模式）</h2>
+
+        <h3>5.1 REST API</h3>
+        <div class="diagram-box">
+# 项目管理
+POST   /api/projects                    # 创建项目（传入 PRD）
+GET    /api/projects                    # 项目列表
+GET    /api/projects/{id}               # 项目详情
+DELETE /api/projects/{id}               # 删除项目
+
+# 对话
+POST   /api/projects/{id}/messages      # 发送消息
+GET    /api/projects/{id}/messages      # 获取对话历史
+GET    /api/projects/{id}/evaluation    # 获取 PRD 评估结果
+
+# 架构版本
+GET    /api/projects/{id}/designs       # 版本列表
+GET    /api/projects/{id}/designs/{v}   # 指定版本详情
+GET    /api/projects/{id}/designs/diff  # 版本间 diff（?from=v1&to=v2）
+
+# 导出
+POST   /api/projects/{id}/export        # 导出（?format=markdown|pdf）
+
+# 领域知识
+GET    /api/knowledge                   # 知识库列表
+POST   /api/knowledge                   # 创建知识库
+PUT    /api/knowledge/{id}              # 更新知识库
+DELETE /api/knowledge/{id}              # 删除知识库
+
+# 模板
+GET    /api/templates                   # 模板列表
+POST   /api/templates                   # 创建模板
+        </div>
+
+        <h3>5.2 WebSocket</h3>
+        <div class="diagram-box">
+WS /api/projects/{id}/ws
+
+# 消息格式
+→ { "type": "message", "content": "..." }        # 用户发送消息
+← { "type": "stream_start" }                      # 开始流式输出
+← { "type": "stream_chunk", "content": "..." }    # 流式内容片段
+← { "type": "stream_end" }                        # 输出结束
+← { "type": "evaluation", "data": {...} }         # PRD 评估结果
+← { "type": "design_update", "data": {...} }      # 架构方案更新
+← { "type": "error", "message": "..." }           # 错误
+        </div>
+
+        <h2>6. CLI 设计</h2>
+        <div class="diagram-box">
+# 启动交互式对话
+arch-agent
+
+# 从文件加载 PRD 启动
+arch-agent --file prd.md
+
+# 指定领域知识
+arch-agent --knowledge ecommerce.yaml
+
+# 导出最近一次架构方案
+arch-agent export --format markdown --output design.md
+
+# 管理领域知识
+arch-agent knowledge list
+arch-agent knowledge add ecommerce.yaml
+arch-agent knowledge remove ecommerce
+
+# 管理设计模板
+arch-agent template list
+        </div>
+
+        <h4>交互流程示例：</h4>
+        <div class="diagram-box">
+$ arch-agent --file product-prd.md --knowledge fintech.yaml
+
+🚀 arch-agent — AI 架构设计助手
+
+📄 已加载 PRD: product-prd.md
+📚 已加载领域知识: fintech.yaml
+
+正在分析 PRD 完整性...
+
+📊 PRD 完整度: 62%
+
+✅ 已覆盖:
+  • 产品定位与目标
+  • 功能需求
+  • 用户画像与场景
+
+⚠️ 建议补充:
+  1. [重要] 非功能性需求 — 缺少性能指标和 SLA 要求，这会直接影响技术选型和架构模式
+  2. [重要] 数据需求 — 缺少核心数据实体和量级预估，影响存储方案设计
+
+> 请补充系统的预期性能指标（如并发用户数、响应时间要求、数据量级等）。
+
+👤 用户输入: 预期日活 10 万，峰值 QPS 500，核心接口响应 < 200ms...
+
+（继续对话...）
+
+📊 PRD 完整度: 92%
+
+✅ PRD 信息已足够完整，可以开始架构设计。
+> 是否现在开始生成架构方案？(Y/n)
+
+👤 用户输入: Y
+
+🏗️ 正在生成架构设计方案...
+
+Step 1/7: 系统概述与设计原则 ✓
+Step 2/7: 整体架构 ✓
+Step 3/7: 技术选型 ✓
+...
+
+✅ 架构设计方案已生成！
+> 你可以对方案提出修改意见，或输入 "export" 导出方案。
+
+👤 用户输入: 数据库这块能展开说说分库分表的策略吗？
+
+（针对特定模块深入展开...）
+        </div>
+
+        <h2>7. 前端设计（Web 模式）</h2>
+
+        <h3>7.1 页面结构</h3>
+        <div class="diagram-box">
+/                        # 项目列表页
+/project/{id}            # 项目工作台（核心页面）
+  ├── 左侧边栏
+  │   ├── 对话历史
+  │   └── 架构版本列表
+  ├── 中间主区域
+  │   ├── 对话面板（PRD 完善阶段）
+  │   └── 架构方案展示（设计阶段，Markdown 渲染）
+  └── 右侧面板（可折叠）
+      ├── PRD 评估看板（各维度完成度可视化）
+      └── 领域知识参考
+/knowledge                # 领域知识管理页
+/templates                # 模板管理页
+        </div>
+
+        <h3>7.2 核心交互</h3>
+        <ul>
+            <li><strong>流式输出</strong>：架构生成过程实时展示，提升等待体验</li>
+            <li><strong>架构方案渲染</strong>：Markdown 渲染 + 架构图可视化（Mermaid）</li>
+            <li><strong>版本对比</strong>：并排展示两个版本的架构方案，diff 高亮差异</li>
+            <li><strong>PRD 评估看板</strong>：雷达图展示各维度完成度，点击可跳转到对应对话</li>
+        </ul>
+
+        <h2>8. 项目目录结构</h2>
+        <div class="diagram-box">
+arch-agent/
+├── pyproject.toml                # 项目配置与依赖
+├── src/
+│   └── arch_agent/
+│       ├── __init__.py
+│       ├── cli/                  # CLI 模式
+│       │   ├── __init__.py
+│       │   ├── main.py           # CLI 入口，Click 命令定义
+│       │   ├── console.py        # 交互式对话界面
+│       │   └── exporter.py       # 导出为 Markdown/PDF
+│       ├── core/                 # 核心业务逻辑（CLI/Web 共用）
+│       │   ├── __init__.py
+│       │   ├── engine.py         # ConversationEngine 对话引擎
+│       │   ├── designer.py       # ArchitectureDesigner 架构设计器
+│       │   ├── evaluator.py      # PRD 评估器
+│       │   ├── models.py         # 数据模型定义
+│       │   └── state_machine.py  # 对话状态机
+│       ├── knowledge/            # 领域知识管理
+│       │   ├── __init__.py
+│       │   ├── manager.py        # 知识管理器
+│       │   ├── loader.py         # YAML/JSON 知识文件加载
+│       │   └── retriever.py      # 知识检索（按需注入）
+│       ├── llm/                  # LLM 适配层
+│       │   ├── __init__.py
+│       │   ├── adapter.py        # Claude API 封装
+│       │   ├── prompts/          # Prompt 模板
+│       │   │   ├── system.py     # System prompt
+│       │   │   ├── prd_eval.py   # PRD 评估 prompt
+│       │   │   ├── design/       # 架构设计各步骤 prompt
+│       │   │   │   ├── overview.py
+│       │   │   │   ├── architecture.py
+│       │   │   │   ├── tech_stack.py
+│       │   │   │   ├── data_model.py
+│       │   │   │   ├── api.py
+│       │   │   │   ├── deployment.py
+│       │   │   │   └── risks.py
+│       │   │   └── refinement.py # 追问与迭代 prompt
+│       │   └── token_manager.py  # Token 管理与上下文压缩
+│       ├── web/                  # Web 模式
+│       │   ├── __init__.py
+│       │   ├── app.py            # FastAPI 应用入口
+│       │   ├── api/              # REST API 路由
+│       │   │   ├── projects.py
+│       │   │   ├── messages.py
+│       │   │   ├── designs.py
+│       │   │   ├── knowledge.py
+│       │   │   └── templates.py
+│       │   ├── ws.py             # WebSocket 处理
+│       │   └── tasks.py          # 异步任务（Celery）
+│       ├── db/                   # 数据访问层
+│       │   ├── __init__.py
+│       │   ├── database.py       # 数据库连接配置
+│       │   ├── models.py         # ORM 模型
+│       │   └── repositories.py   # 数据访问封装
+│       └── config.py             # 全局配置
+├── frontend/                     # Web 前端
+│   ├── package.json
+│   ├── src/
+│   │   ├── App.tsx
+│   │   ├── pages/
+│   │   ├── components/
+│   │   └── hooks/
+│   └── ...
+├── data/                         # 内置数据
+│   ├── knowledge/                # 预置领域知识示例
+│   │   └── ecommerce.yaml
+│   └── templates/                # 预置架构模板
+│       └── microservice.yaml
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   └── e2e/
+└── docs/
+    ├── goal.md
+    └── tech.md
+        </div>
+
+        <h2>9. 开发阶段规划</h2>
+
+        <p class="phase-title">Phase 1: 核心引擎（MVP）</p>
+        <p>目标：CLI 模式下跑通完整流程</p>
+        <div class="checkbox-item"><input type="checkbox"> 搭建项目骨架，配置 uv、pyproject.toml</div>
+        <div class="checkbox-item"><input type="checkbox"> 实现 LLM Adapter（Claude API 调用 + prompt 模板）</div>
+        <div class="checkbox-item"><input type="checkbox"> 实现 PRD 评估器（基于质量框架的 PRD 分析）</div>
+        <div class="checkbox-item"><input type="checkbox"> 实现对话引擎（状态机 + 多轮对话 + 上下文管理）</div>
+        <div class="checkbox-item"><input type="checkbox"> 实现架构设计器（分步生成架构方案）</div>
+        <div class="checkbox-item"><input type="checkbox"> 实现 CLI 交互界面（Click + Prompt Toolkit）</div>
+        <div class="checkbox-item"><input type="checkbox"> 实现 Markdown 导出</div>
+        <div class="checkbox-item"><input type="checkbox"> 端到端测试：PRD 输入 → 完善 → 架构输出</div>
+
+        <p class="phase-title">Phase 2: 领域知识</p>
+        <p>目标：支持领域知识配置，提升架构方案的专业性</p>
+        <div class="checkbox-item"><input type="checkbox"> 设计领域知识 YAML Schema</div>
+        <div class="checkbox-item"><input type="checkbox"> 实现知识加载与解析</div>
+        <div class="checkbox-item"><input type="checkbox"> 实现基于上下文的知识检索与注入</div>
+        <div class="checkbox-item"><input type="checkbox"> CLI 支持 <code>--knowledge</code> 参数</div>
+        <div class="checkbox-item"><input type="checkbox"> 提供预置领域知识示例（电商、SaaS）</div>
+
+        <p class="phase-title">Phase 3: Web 模式</p>
+        <p>目标：提供完整的 Web 交互界面</p>
+        <div class="checkbox-item"><input type="checkbox"> 搭建 FastAPI 后端（REST API + WebSocket）</div>
+        <div class="checkbox-item"><input type="checkbox"> 数据库设计与 ORM 实现</div>
+        <div class="checkbox-item"><input type="checkbox"> 前端项目搭建（React + TypeScript）</div>
+        <div class="checkbox-item"><input type="checkbox"> 实现项目工作台页面（对话 + 架构展示）</div>
+        <div class="checkbox-item"><input type="checkbox"> 实现 PRD 评估看板（可视化）</div>
+        <div class="checkbox-item"><input type="checkbox"> 实现架构版本管理 + diff 对比</div>
+        <div class="checkbox-item"><input type="checkbox"> 实现领域知识管理页面</div>
+        <div class="checkbox-item"><input type="checkbox"> 实现 Markdown/PDF 导出</div>
+    </div>
+    <script>
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'base',
+            themeVariables: {
+                primaryColor: '#f0f0f0',
+                primaryTextColor: '#333',
+                primaryBorderColor: '#333',
+                lineColor: '#666',
+                secondaryColor: '#e0e0e0',
+                tertiaryColor: '#f9f9f9',
+                background: '#fff',
+                mainBkg: '#e8e8e8',
+                nodeBorder: '#333',
+                clusterBkg: '#f5f5f5',
+                clusterBorder: '#333',
+                titleColor: '#1a1a1a',
+                edgeLabelBackground: '#fff',
+                actorBkg: '#e8e8e8',
+                actorBorder: '#333',
+                actorLineColor: '#333',
+                signalColor: '#333',
+                signalTextColor: '#333',
+                labelBoxBkgColor: '#f0f0f0',
+                labelBoxBorderColor: '#333',
+                labelTextColor: '#333',
+                loopTextColor: '#333',
+                noteBorderColor: '#333',
+                noteTextColor: '#333',
+                activationBorderColor: '#333',
+                activationBkgColor: '#f9f9f9',
+                sequenceNumberColor: '#333'
+            },
+            flowchart: {
+                useMaxWidth: true,
+                htmlLabels: true,
+                curve: 'basis'
+            }
+        });
+    </script>
+</body>
+</html>
